@@ -1,12 +1,14 @@
 import { Component, inject } from '@angular/core';
 import { routes } from '../../../app.routes';
-import { JsonPipe } from '@angular/common';
-import { Router } from '@angular/router';
-import { tap } from 'rxjs';
+import { AsyncPipe, JsonPipe } from '@angular/common';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter, map, tap } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+
 
 @Component({
   selector: 'app-navbar',
-  imports: [JsonPipe],
+  imports: [AsyncPipe, RouterLink],
   templateUrl: './navbar.component.html',
   styles: ``
 })
@@ -14,10 +16,12 @@ export class NavbarComponent {
 
   router = inject(Router);
 
-  routes = routes.map(({path, title = 'Mapas en Angular'}) => ({path, title}));
+  routes = routes.map(({path, title = 'Mapas en Angular'}) => ({path, title})).filter(route => route.path !== '**');
 
-  pageTitle = this.router.events.pipe(
-    tap( event => console.log(event) )
-  );
+  pageTitle = toSignal(this.router.events.pipe(
+    filter( event => event instanceof NavigationEnd),
+    map ( event => event.url ),
+    map ( url => routes.find( route => `/${route.path}` === url)?.title)
+  ));
 
 }
